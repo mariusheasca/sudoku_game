@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Logic puzzle</p>
+        <h1>Sudoku</h1>
+        <p class="lede">Fill every row, column, and 3×3 box with digits 1-9. No repeats allowed.</p>
+      </div>
+      <div class="controls">
+        <label>
+          Player
+          <div class="player-row">
+            <select id="player"></select>
+            <button type="button" id="add-player" class="ghost">+ New</button>
+          </div>
+        </label>
+        <label>
+          Difficulty
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label>
+          Theme
+          <select id="theme">
+            <option value="sunset">Sunset Glow</option>
+            <option value="neon">Neon Green</option>
+            <option value="ocean">Deep Ocean</option>
+            <option value="candy">Candy Pop</option>
+          </select>
+        </label>
+        <button id="new">New puzzle</button>
+        <button id="check">Check</button>
+        <button id="solve">Solve</button>
+        <button id="clear">Clear</button>
+      </div>
+    </header>
+
+    <section class="meta">
+      <div class="stat">
+        <span class="label">Timer</span>
+        <span class="value" id="timer">00:00</span>
+      </div>
+      <div class="stat hint">Drag one filled editable cell onto another to swap their digits.</div>
+    </section>
+
+    <section class="board" id="board" aria-label="Sudoku board"></section>
+    <p class="message" id="message" role="status">Good luck!</p>
+
+    <section class="hall">
+      <div class="hall-head">
+        <div>
+          <p class="eyebrow">Leaderboard</p>
+          <h2>Hall of Fame</h2>
+          <p class="lede">Fastest solves for the selected difficulty.</p>
+        </div>
+        <div class="hall-current">Current player: <span id="current-player" class="pill">—</span></div>
+      </div>
+      <ol id="hall-list" class="hall-list"></ol>
+    </section>
+  </main>
+  <canvas id="fireworks" class="fireworks"></canvas>
+  <script src="script.js"></script>
+</body>
+</html>
