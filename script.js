@@ -13,12 +13,18 @@ const addPlayerBtn = document.getElementById("add-player");
 const currentPlayerPill = document.getElementById("current-player");
 const hallList = document.getElementById("hall-list");
 const themeSelect = document.getElementById("theme");
+const playerModal = document.getElementById("player-modal");
+const playerInput = document.getElementById("player-input");
+const playerSaveBtn = document.getElementById("player-save");
+const playerCancelBtn = document.getElementById("player-cancel");
 
 let puzzle = createEmptyBoard();
 let solution = createEmptyBoard();
 let hasWon = false;
 let dragSource = null;
 let selectedInput = null;
+let longPressTimer = null;
+let touchDragSource = null;
 
 let startTime = null;
 let elapsedMs = 0;
@@ -200,7 +206,9 @@ function renderBoard(board) {
       input.addEventListener("dragleave", handleDragLeave);
       input.addEventListener("drop", handleDrop);
       input.addEventListener("dragend", handleDragEnd);
-      input.addEventListener("click", handleTouchSwap);
+      input.addEventListener("touchstart", handleTouchStart, { passive: true });
+      input.addEventListener("touchmove", handleTouchMove, { passive: false });
+      input.addEventListener("touchend", handleTouchEnd);
 
       cell.appendChild(input);
       boardEl.appendChild(cell);
@@ -356,6 +364,7 @@ function clearEditable() {
   });
   clearHighlights();
   clearSelected();
+  clearTouchDrag();
   hasWon = false;
   setMessage("Board cleared. Enter your own numbers or start a new puzzle.");
 }
@@ -364,6 +373,7 @@ function loadNewPuzzle() {
   hasWon = false;
   dragSource = null;
   clearSelected();
+  clearTouchDrag();
   stopFireworks();
   setMessage("Building a new puzzle...", "muted");
   boardEl.style.pointerEvents = "none";
@@ -456,25 +466,52 @@ function handleDragEnd(e) {
   dragSource = null;
 }
 
-function handleTouchSwap(e) {
+function handleTouchStart(e) {
   const input = e.currentTarget;
-  if (input.readOnly) {
-    clearSelected();
-    return;
+  if (input.readOnly || !input.value) return;
+  longPressTimer = setTimeout(() => {
+    touchDragSource = input;
+    input.parentElement.classList.add("dragging");
+  }, 200);
+}
+
+function handleTouchMove(e) {
+  if (!touchDragSource) return;
+  e.preventDefault();
+  const touch = e.touches[0];
+  const target = document.elementFromPoint(touch.clientX, touch.clientY);
+  highlightDropTarget(target);
+}
+
+function handleTouchEnd(e) {
+  clearTimeout(longPressTimer);
+  if (!touchDragSource) return;
+  const touch = e.changedTouches[0];
+  const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+  const targetInput = targetEl?.closest(".cell")?.querySelector("input");
+  if (targetInput && !targetInput.readOnly && targetInput !== touchDragSource) {
+    const temp = touchDragSource.value;
+    touchDragSource.value = targetInput.value;
+    targetInput.value = temp;
+    updateLiveStatus();
   }
-  if (!selectedInput) {
-    selectInput(input);
-    return;
+  clearTouchDrag();
+}
+
+function highlightDropTarget(target) {
+  boardEl.querySelectorAll(".drop-target").forEach(cell => cell.classList.remove("drop-target"));
+  const input = target?.closest?.(".cell")?.querySelector?.("input");
+  if (input && !input.readOnly && touchDragSource) {
+    input.parentElement.classList.add("drop-target");
   }
-  if (selectedInput === input) {
-    clearSelected();
-    return;
+}
+
+function clearTouchDrag() {
+  boardEl.querySelectorAll(".drop-target").forEach(cell => cell.classList.remove("drop-target"));
+  if (touchDragSource?.parentElement) {
+    touchDragSource.parentElement.classList.remove("dragging");
   }
-  const temp = selectedInput.value;
-  selectedInput.value = input.value;
-  input.value = temp;
-  clearSelected();
-  updateLiveStatus();
+  touchDragSource = null;
 }
 
 function selectInput(input) {
@@ -592,24 +629,15 @@ function ensurePlayer() {
   let players = loadPlayers();
   let current = getCurrentPlayer();
   if (!players.length) {
-    const name = promptForPlayer();
-    if (name) {
-      players = [name];
-      savePlayers(players);
-      setCurrentPlayer(name);
-    }
+    openPlayerModal("");
+    return;
   } else if (!current || !players.includes(current)) {
     current = players[0];
     setCurrentPlayer(current);
   }
   updatePlayerSelect(players);
   if (currentPlayerPill) currentPlayerPill.textContent = getCurrentPlayer() || "—";
-  if (!getCurrentPlayer()) {
-    const name = promptForPlayer();
-    if (name) {
-      addPlayer(name);
-    }
-  }
+  if (!getCurrentPlayer()) openPlayerModal("");
 }
 
 function updatePlayerSelect(players = loadPlayers()) {
@@ -638,9 +666,7 @@ function addPlayer(name) {
 }
 
 function handleAddPlayer() {
-  const current = getCurrentPlayer();
-  const name = promptForPlayer(current || "");
-  if (name) addPlayer(name);
+  openPlayerModal(getCurrentPlayer() || "");
 }
 
 function recordHallOfFame(timeMs) {
@@ -716,6 +742,18 @@ function restoreTheme() {
   if (themeSelect) themeSelect.value = saved;
 }
 
+function openPlayerModal(defaultName = "") {
+  if (!playerModal) return;
+  playerModal.classList.remove("hidden");
+  playerInput.value = defaultName;
+  setTimeout(() => playerInput?.focus(), 50);
+}
+
+function closePlayerModal() {
+  playerModal?.classList.add("hidden");
+  playerInput.blur();
+}
+
 function init() {
   renderBoard(puzzle);
   restoreTheme();
@@ -733,6 +771,22 @@ function init() {
   addPlayerBtn.addEventListener("click", handleAddPlayer);
   difficultyEl.addEventListener("change", renderHallOfFame);
   themeSelect.addEventListener("change", e => applyTheme(e.target.value));
+  playerSaveBtn.addEventListener("click", () => {
+    const name = (playerInput.value || "").trim();
+    if (name) {
+      addPlayer(name);
+      closePlayerModal();
+    }
+  });
+  playerCancelBtn.addEventListener("click", closePlayerModal);
+  playerInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      playerSaveBtn.click();
+    } else if (e.key === "Escape") {
+      closePlayerModal();
+    }
+  });
 }
 
 init();

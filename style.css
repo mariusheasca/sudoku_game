@@ -277,6 +277,46 @@ select { appearance: none; }
 
 .fireworks.show { opacity: 1; }
 
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+
+.modal.hidden { display: none; }
+
+.modal-content {
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 18px;
+  width: min(90vw, 420px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  display: grid;
+  gap: 12px;
+}
+
+.modal-content h3 { margin: 0; }
+.modal-copy { margin: 0; color: var(--muted); }
+
+.modal-content input {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 @media (max-width: 900px) {
   :root { --cell-size: 52px; }
 }
