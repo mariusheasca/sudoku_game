@@ -17,6 +17,7 @@ const playerModal = document.getElementById("player-modal");
 const playerInput = document.getElementById("player-input");
 const playerSaveBtn = document.getElementById("player-save");
 const playerCancelBtn = document.getElementById("player-cancel");
+const scrollLockBtn = document.getElementById("scroll-lock");
 
 let puzzle = createEmptyBoard();
 let solution = createEmptyBoard();
@@ -25,6 +26,7 @@ let dragSource = null;
 let selectedInput = null;
 let longPressTimer = null;
 let touchDragSource = null;
+let scrollLocked = false;
 
 let startTime = null;
 let elapsedMs = 0;
@@ -176,6 +178,7 @@ function makePuzzle(level = "medium") {
 function renderBoard(board) {
   boardEl.innerHTML = "";
   clearSelected();
+  boardEl.addEventListener("contextmenu", e => e.preventDefault(), { once: true });
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
       const cell = document.createElement("div");
@@ -754,6 +757,12 @@ function closePlayerModal() {
   playerInput.blur();
 }
 
+function setScrollLock(on) {
+  scrollLocked = on;
+  document.body.classList.toggle("scroll-locked", on);
+  if (scrollLockBtn) scrollLockBtn.textContent = on ? "Unlock scroll" : "Lock scroll";
+}
+
 function init() {
   renderBoard(puzzle);
   restoreTheme();
@@ -771,6 +780,7 @@ function init() {
   addPlayerBtn.addEventListener("click", handleAddPlayer);
   difficultyEl.addEventListener("change", renderHallOfFame);
   themeSelect.addEventListener("change", e => applyTheme(e.target.value));
+  scrollLockBtn.addEventListener("click", () => setScrollLock(!scrollLocked));
   playerSaveBtn.addEventListener("click", () => {
     const name = (playerInput.value || "").trim();
     if (name) {
@@ -786,6 +796,9 @@ function init() {
     } else if (e.key === "Escape") {
       closePlayerModal();
     }
+  });
+  document.addEventListener("contextmenu", e => {
+    if (e.target.closest(".board")) e.preventDefault();
   });
 }
 
